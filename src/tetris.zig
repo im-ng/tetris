@@ -27,8 +27,9 @@ pub const Tetris = struct {
     next_particle_index: usize,
     next_falling_block_index: usize,
     ghost_y: i32,
-    framebuffer_width: c_int,
-    framebuffer_height: c_int,
+    show_ghost: bool,
+    view_width: c_int,
+    view_height: c_int,
     screen_shake_timeout: f64,
     screen_shake_elapsed: f64,
     level: i32,
@@ -83,8 +84,10 @@ pub const Tetris = struct {
             const abs_y = board_top + t.cur_piece_y * cell_size;
             drawPiece(t, g, t.cur_piece.*, abs_x, abs_y, t.cur_piece_rot);
 
-            const ghost_color = Vec4.init(t.cur_piece.color.data[0], t.cur_piece.color.data[1], t.cur_piece.color.data[2], 0.2);
-            drawPieceWithColor(t, g, t.cur_piece.*, abs_x, t.ghost_y, t.cur_piece_rot, ghost_color);
+            if (t.show_ghost) {
+                const ghost_color = Vec4.init(t.cur_piece.color.data[0], t.cur_piece.color.data[1], t.cur_piece.color.data[2], 0.2);
+                drawPieceWithColor(t, g, t.cur_piece.*, abs_x, t.ghost_y, t.cur_piece_rot, ghost_color);
+            }
 
             drawPiece(t, g, t.next_piece.*, next_piece_left + margin_size, next_piece_top + margin_size, 0);
             if (t.hold_piece) |piece| {
@@ -216,8 +219,8 @@ pub const Tetris = struct {
                 const offset: f32 = @floatCast(amplitude * -c.sin(2.0 * PI * t.screen_shake_elapsed * rate));
                 t.projection = Mat4x4.ortho(
                     0.0,
-                    @floatFromInt(t.framebuffer_width),
-                    @as(f32, @floatFromInt(t.framebuffer_height)) + offset,
+                    @floatFromInt(t.view_width),
+                    @as(f32, @floatFromInt(t.view_height)) + offset,
                     offset,
                 );
             }
@@ -232,7 +235,7 @@ pub const Tetris = struct {
 
                 p.angle += p.angle_vel;
 
-                if (p.pos.data[1] > @as(f32, @floatFromInt(t.framebuffer_height))) {
+                if (p.pos.data[1] > @as(f32, @floatFromInt(t.view_height))) {
                     maybe_p.* = null;
                 }
             }
@@ -495,10 +498,14 @@ pub const Tetris = struct {
     pub fn resetProjection(t: *Tetris) void {
         t.projection = Mat4x4.ortho(
             0.0,
-            @floatFromInt(t.framebuffer_width),
-            @floatFromInt(t.framebuffer_height),
+            @floatFromInt(t.view_width),
+            @floatFromInt(t.view_height),
             0.0,
         );
+    }
+
+    pub fn userToggleGhost(t: *Tetris) void {
+        t.show_ghost = !t.show_ghost;
     }
 
     fn activateScreenShake(t: *Tetris, duration: f64) void {

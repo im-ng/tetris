@@ -62,6 +62,7 @@ fn keyCallback(
             c.GLFW_KEY_LEFT_SHIFT, c.GLFW_KEY_RIGHT_SHIFT => t.userRotateCurPiece(-1),
             c.GLFW_KEY_R => t.restartGame(),
             c.GLFW_KEY_P => t.userTogglePause(),
+            c.GLFW_KEY_G => t.userToggleGhost(),
             c.GLFW_KEY_LEFT_CONTROL, c.GLFW_KEY_RIGHT_CONTROL => t.userSetHoldPiece(),
             else => {},
         }
@@ -120,9 +121,19 @@ pub fn main2() !void {
     defer c.glDeleteVertexArrays(1, &vertex_array_object);
 
     const t = &tetris_state;
-    c.glfwGetFramebufferSize(window, &t.framebuffer_width, &t.framebuffer_height);
-    assert(t.framebuffer_width >= Tetris.window_width);
-    assert(t.framebuffer_height >= Tetris.window_height);
+    t.show_ghost = true;
+
+    // Logical window size drives the projection; the drawable framebuffer
+    // can be larger on HiDPI displays (for example Retina on macOS).
+    c.glfwGetWindowSize(window, &t.view_width, &t.view_height);
+    assert(t.view_width >= Tetris.window_width);
+    assert(t.view_height >= Tetris.window_height);
+
+    var framebuffer_width: c_int = undefined;
+    var framebuffer_height: c_int = undefined;
+    c.glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
+    assert(framebuffer_width >= t.view_width);
+    assert(framebuffer_height >= t.view_height);
 
     all_shaders = try AllShaders.create();
     defer all_shaders.destroy();
@@ -144,7 +155,7 @@ pub fn main2() !void {
     c.glBlendFunc(c.GL_SRC_ALPHA, c.GL_ONE_MINUS_SRC_ALPHA);
     c.glPixelStorei(c.GL_UNPACK_ALIGNMENT, 1);
 
-    c.glViewport(0, 0, t.framebuffer_width, t.framebuffer_height);
+    c.glViewport(0, 0, framebuffer_width, framebuffer_height);
     c.glfwSetWindowUserPointer(window, t);
 
     debug_gl.assertNoError();

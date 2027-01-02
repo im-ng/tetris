@@ -13,6 +13,7 @@ A simple Tetris clone written in [Zig](https://ziglang.org/).
  * Left Ctrl - Hold piece.
  * R - Start new game.
  * P - Pause and unpause game.
+ * G - Toggle drop shadow (ghost piece).
  * Escape - Quit.
 
 ## Dependencies
